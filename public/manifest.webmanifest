@@ -1,0 +1,9 @@
+{
+  "name": "Worli Dairy",
+  "short_name": "Worli Dairy",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#f7f4ee",
+  "icons": [{ "src": "/img/logo.webp", "sizes": "512x512", "type": "image/webp" }]
+}
