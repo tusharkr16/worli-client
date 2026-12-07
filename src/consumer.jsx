@@ -81,13 +81,18 @@ function Home({ me, reload, go }) {
 
   return (
     <div className="stack">
-      <section className="card order-card">
+      {(hasPlan || t.items.length > 0) && <section className="card order-card">
         <div className="card-head">
           <div>
             <small className="muted">Tomorrow, 5 to 7 AM</small>
             <h2>{fmtDate(me.tomorrow, { weekday: 'long', day: 'numeric', month: 'short' })}</h2>
           </div>
-          {t.items.length > 0 && <span className="num total">{rupees(t.amount)}</span>}
+          {t.items.length > 0 && (
+            <div className="total-wrap">
+              <span className="num total">{rupees(t.amount - (t.saving || 0))}</span>
+              {t.saving > 0 && <small className="saving-tag">{t.offer} · saves {rupees(t.saving)}</small>}
+            </div>
+          )}
         </div>
         {t.status === 'payment_failed' ? (
           <p className="warn-line"><TriangleAlert {...I} />Not packed: your wallet couldn't cover it. Recharge to restart</p>
@@ -106,7 +111,7 @@ function Home({ me, reload, go }) {
             <button className="btn btn-primary" onClick={() => go('shop')}><Plus {...I} />Add extra</button>
           </div>
         )}
-      </section>
+      </section>}
 
       {me.cutoffPassed && me.nextEditableOrder?.items.length > 0 && (
         <section className="card slim">

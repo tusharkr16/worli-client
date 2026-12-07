@@ -92,6 +92,12 @@ export default function Rider({ logout }) {
     flush();
   };
 
+  const signOut = () => {
+    if (store.get('rider-queue', []).length && !confirm('Some stops have not synced yet. Signing out deletes them from this phone. Sign out anyway?')) return;
+    ['rider-route', 'rider-queue', 'rider-offset'].forEach((k) => localStorage.removeItem(k));
+    logout();
+  };
+
   if (!route) return <div className="rider app-loading">{online ? 'Loading route' : 'No network and no saved route yet'}</div>;
 
   const serverNow = tick + offset.current;
@@ -111,7 +117,7 @@ export default function Rider({ logout }) {
           <small>{route.rider.name} · {fmtDate(day === 'today' ? route.date : preview?.date || route.date)}</small>
           <h1>{day === 'today' ? `${done} of ${stops.length} stops done` : `${shown.length} stops planned`}</h1>
         </div>
-        <button className="icon-btn" onClick={logout} aria-label="Sign out"><X {...I} /></button>
+        <button className="icon-btn" onClick={signOut} aria-label="Sign out"><X {...I} /></button>
       </header>
 
       <div className={`rider-status ${lockedOut ? 'over' : minsLeft < 30 ? 'soon' : ''}`}>

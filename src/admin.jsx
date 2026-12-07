@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Bike, Download, Gauge, LogOut, MessageSquareWarning, Package, Search, Settings as SettingsIcon, Tag, Truck, Users,
 } from 'lucide-react';
-import { addDays, api, fmtDate, fmtDateTime, fmtHM, freqLabel, istToday, rupees } from './api.js';
+import { addDays, api, fmtDate, fmtDateTime, fmtHM, fmtTime, freqLabel, istToday, rupees } from './api.js';
 import { Sheet, useAction, useLoad, useToast } from './ui.jsx';
 
 const I = { size: 16, strokeWidth: 1.5 };
@@ -77,7 +77,7 @@ function Today() {
                     <td>{r.name}<small className="muted block">{r.phone}</small></td>
                     <td className="r num">{r.delivered || 0}</td><td className="r num">{r.pending || 0}</td><td className="r num">{r.not_delivered || 0}</td>
                     <td><div className="thin-bar"><span style={{ width: `${pct((r.delivered || 0) + (r.not_delivered || 0), n)}%` }} /></div></td>
-                    <td className="r muted">{r.last_update ? fmtDateTime(r.last_update) : '—'}</td>
+                    <td className="r muted nowrap">{r.last_update ? fmtTime(r.last_update) : '—'}</td>
                   </tr>
                 );
               })}
@@ -91,7 +91,7 @@ function Today() {
             <thead><tr><th>Day</th><th className="r">Delivered</th><th className="r">Missed</th><th className="r">Miss rate</th></tr></thead>
             <tbody>
               {d.week.map((w) => (
-                <tr key={w.date}><td>{fmtDate(w.date)}</td><td className="r num">{w.delivered}</td><td className="r num">{w.missed + w.failed}</td><td className="r num">{pct(w.missed + w.failed, w.total)}%</td></tr>
+                <tr key={w.date}><td className="nowrap">{fmtDate(w.date)}</td><td className="r num">{w.delivered}</td><td className="r num">{w.missed + w.failed}</td><td className="r num">{pct(w.missed + w.failed, w.total)}%</td></tr>
               ))}
             </tbody>
           </table>

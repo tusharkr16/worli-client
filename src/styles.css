@@ -138,6 +138,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .card-head h3 { margin: 2px 0 0; }
 .section-title { font-size: 15px; color: var(--text-2); margin: 8px 4px 12px; }
 .total { font-size: 20px; font-weight: 500; }
+.total-wrap { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 2px; }
 .big { font-size: 24px; font-weight: 500; line-height: 1.1; }
 .huge { font-size: 40px; font-weight: 500; line-height: 1.1; margin: 4px 0 8px; }
 
@@ -351,6 +352,7 @@ body:has(.rider) { background: #0b0d14; }
 .stop-input { width: 72px !important; min-height: 36px !important; padding: 6px 8px !important; text-align: right; }
 .thumb-cell img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; }
 .neg { color: var(--neg); }
+.nowrap { white-space: nowrap; }
 .tag { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 6px; background: var(--raised); color: var(--text-2); }
 .thin-bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; min-width: 120px; margin-top: 6px; }
 .thin-bar span { display: block; height: 100%; background: var(--accent); }
