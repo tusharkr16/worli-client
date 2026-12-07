@@ -4,7 +4,7 @@ import {
   TriangleAlert, User, Wallet as WalletIcon,
 } from 'lucide-react';
 import { addDays, api, compressImage, fmtDate, fmtDateTime, fmtHM, freqLabel, istToday, rupees } from './api.js';
-import { Sheet, Stepper, useAction, useLoad, useToast } from './ui.jsx';
+import { Banner, Sheet, Stepper, useAction, useLoad, useToast } from './ui.jsx';
 
 const I = { size: 18, strokeWidth: 1.5 };
 const TABS = [
@@ -95,8 +95,19 @@ function Home({ me, reload, go, products, openProduct }) {
   const undo = (p) => run(() => api(`/pauses/${p.id}`, { method: 'DELETE' }), reload);
   const next = me.milestones.find((m) => !m.won && m.days > me.streak);
   const hasPlan = me.subscriptions.length > 0;
+  const [offers] = useLoad(() => api('/offers'));
+  const bySlug = (slug) => products?.find((p) => p.slug === slug);
+  const bonus = offers?.filter((o) => o.type === 'recharge_bonus').sort((a, b) => a.min_amount - b.min_amount)[0];
+  const slides = [
+    me.introOffer && { key: 'intro', tone: 'navy', title: 'First week', line: `at ${rupees(me.introOffer.value)} a bottle`, sub: me.introOffer.description, cta: 'Choose your milk', img: '/img/milk.webp', go: () => openProduct(bySlug('milk-500')) },
+    bonus && { key: 'bonus', tone: me.introOffer ? 'sand' : 'navy', title: `${rupees(bonus.value)} extra`, line: `on a ${rupees(bonus.min_amount)} recharge`, sub: bonus.description, cta: 'Recharge', img: '/img/pasture.webp', go: () => go('wallet') },
+    { key: 'ghee', tone: 'navy', title: 'A2 Bilona ghee', line: 'churned from curd', sub: 'Add a jar to tomorrow morning', cta: 'Add ghee', img: '/img/ghee.webp', go: () => openProduct(bySlug('ghee')) },
+    { key: 'smoothie', tone: 'sand', title: 'Yogurt smoothies', line: `from ${rupees(7000)}`, sub: 'Mango, blueberry, gud elaichi and kesar badam', cta: 'See smoothies', img: '/img/mango.webp', go: () => go('shop') },
+  ].filter(Boolean);
 
   return (
+    <>
+    {products && <Banner slides={slides} compact />}
     <div className="home-grid">
       <div className="stack">
       {(hasPlan || t.items.length > 0) && <section className="card order-card">
@@ -211,6 +222,7 @@ function Home({ me, reload, go, products, openProduct }) {
       {skipping && <SkipSheet me={me} onClose={() => setSkipping(false)} after={reload} />}
       {editing && <EditSub sub={editing} me={me} onClose={() => setEditing(null)} reload={reload} />}
     </div>
+    </>
   );
 }
 
