@@ -80,18 +80,17 @@ export function useAction() {
   return [run, busy];
 }
 
-// Offer carousel: swipe on phones, arrows on desktop, pauses on hover.
+// Offer carousel: rotates every 6 s; swipe on phones, arrows on desktop.
 export function Banner({ slides, compact }) {
   const [i, setI] = useState(0);
-  const [hold, setHold] = useState(false);
   const downX = useRef(null);
   const n = slides.length;
   const go = (k) => setI((k + n) % n);
   useEffect(() => {
-    if (n < 2 || hold) return;
+    if (n < 2) return;
     const t = setTimeout(() => go(i + 1), 6000);
     return () => clearTimeout(t);
-  }, [i, n, hold]);
+  }, [i, n]);
   const swipe = (e) => {
     const dx = e.clientX - (downX.current ?? e.clientX);
     downX.current = null;
@@ -99,7 +98,6 @@ export function Banner({ slides, compact }) {
   };
   return (
     <section className={`l-banner ${compact ? 'compact' : ''} on-${slides[i % n].tone}`} aria-roledescription="carousel"
-      onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
       onPointerDown={(e) => { downX.current = e.clientX; }} onPointerUp={swipe}>
       <div className="l-track" style={{ transform: `translateX(-${(i % n) * 100}%)` }}>
         {slides.map((s, k) => (
