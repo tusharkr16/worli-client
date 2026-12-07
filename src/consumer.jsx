@@ -15,15 +15,30 @@ const TABS = [
 export default function Consumer({ logout }) {
   const [tab, setTab] = useState('home');
   const [me, reload] = useLoad(() => api('/me'));
+  const [products] = useLoad(() => api('/products'));
   const [bell, setBell] = useState(false);
+  const [product, setProduct] = useState(null);
   useEffect(() => { scrollTo(0, 0); }, [tab]);
+  // Picked a product on the public home page before signing in: open it now.
+  useEffect(() => {
+    const id = sessionStorage.getItem('intent');
+    if (!products || !id) return;
+    sessionStorage.removeItem('intent');
+    setProduct(products.find((p) => String(p.id) === id) || null);
+  }, [products]);
   if (!me) return <div className="app-loading">Loading</div>;
   const needsProfile = !me.user.address;
-  const props = { me, reload, go: setTab };
+  const props = { me, reload, go: setTab, products, openProduct: setProduct };
   return (
-    <div className="phone">
+    <div className="consumer">
       <header className="topbar">
         <img src="/img/logo.webp" alt="Worli Dairy" className="topbar-logo" />
+        <nav className="topnav">
+          {TABS.map(([k, label]) => (
+            <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)} aria-current={tab === k}>{label}</button>
+          ))}
+        </nav>
+        <button className={`wallet-chip num ${me.lowBalance ? 'low' : ''}`} onClick={() => setTab('wallet')}><WalletIcon size={16} strokeWidth={1.5} />{rupees(me.balance)}</button>
         <button className="icon-btn bell" onClick={() => setBell(true)} aria-label={`Notifications${me.unread ? `, ${me.unread} new` : ''}`}>
           <Bell {...I} />{me.unread > 0 && <span className="dot" />}
         </button>
@@ -47,6 +62,9 @@ export default function Consumer({ logout }) {
         ))}
       </nav>
       {bell && <Notifications onClose={() => { setBell(false); reload(); }} />}
+      {product && (needsProfile
+        ? <Sheet title="Add your address first" onClose={() => setProduct(null)}><p>We need to know where to deliver before you subscribe.</p><button className="btn btn-primary full" onClick={() => setProduct(null)}>Add address</button></Sheet>
+        : <ProductSheet product={product} me={me} onClose={() => setProduct(null)} reload={reload} />)}
     </div>
   );
 }
@@ -68,7 +86,7 @@ function OrderItems({ items }) {
   );
 }
 
-function Home({ me, reload, go }) {
+function Home({ me, reload, go, products, openProduct }) {
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [editing, setEditing] = useState(null);
   const [run, busy] = useAction();
@@ -80,7 +98,8 @@ function Home({ me, reload, go }) {
   const hasPlan = me.subscriptions.length > 0;
 
   return (
-    <div className="stack">
+    <div className="home-grid">
+      <div className="stack">
       {(hasPlan || t.items.length > 0) && <section className="card order-card">
         <div className="card-head">
           <div>
@@ -108,7 +127,7 @@ function Home({ me, reload, go }) {
             {tomorrowPause && !me.cutoffPassed
               ? <button className="btn" disabled={busy} onClick={() => undo(tomorrowPause)}>Undo skip</button>
               : <button className="btn" disabled={busy || (!t.items.length && !me.cutoffPassed)} onClick={() => (me.cutoffPassed ? setConfirmSkip(true) : skip(me.tomorrow))}>Skip tomorrow</button>}
-            <button className="btn btn-primary" onClick={() => go('shop')}><Plus {...I} />Add extra</button>
+            <button className="btn btn-primary" onClick={() => document.getElementById('home-products')?.scrollIntoView({ behavior: 'smooth' })}><Plus {...I} />Add extra</button>
           </div>
         )}
       </section>}
@@ -129,10 +148,20 @@ function Home({ me, reload, go }) {
           <div>
             <h3>{me.introOffer ? me.introOffer.name : 'Start a milk plan'}</h3>
             <p className="muted">{me.introOffer ? me.introOffer.description : 'Choose a bottle, how often, and from which morning.'}</p>
-            <button className="btn btn-primary" onClick={() => go('shop')}>Choose your milk</button>
+            <button className="btn btn-primary" onClick={() => openProduct(products?.find((p) => p.category === 'milk'))}>Choose your milk</button>
           </div>
         </section>
       )}
+
+      {products && (
+        <section id="home-products">
+          <div className="section-head"><h3 className="section-title">{hasPlan ? 'Add to your morning' : 'Our products'}</h3><button className="btn-link" onClick={() => go('shop')}>See all</button></div>
+          <ProductGrid products={products} onPick={openProduct} intro={me.introOffer} compact />
+        </section>
+      )}
+      </div>
+
+      <aside className="stack side-col">
 
       <section className={`card wallet-strip ${me.lowBalance ? 'low' : ''}`} onClick={() => go('wallet')} role="button">
         <div>
@@ -178,6 +207,7 @@ function Home({ me, reload, go }) {
           </div>
         </section>
       )}
+      </aside>
 
       {confirmSkip && (
         <Sheet title="Tomorrow is already packed" onClose={() => setConfirmSkip(false)}>
@@ -211,32 +241,43 @@ function EditSub({ sub, me, onClose, reload }) {
   );
 }
 
-function Shop({ me, reload }) {
-  const [products] = useLoad(() => api('/products'));
-  const [open, setOpen] = useState(null);
+function Shop({ me, products, openProduct }) {
   if (!products) return null;
-  const groups = [['Milk', products.filter((p) => p.category === 'milk')], ['Curd, smoothies and more', products.filter((p) => p.category !== 'milk')]];
   return (
     <div className="stack">
       {me.introOffer && (
         <div className="offer-banner"><strong>{me.introOffer.name}</strong><span>{me.introOffer.description}</span></div>
       )}
-      {groups.map(([title, list]) => (
-        <section key={title}>
-          <h3 className="section-title">{title}</h3>
-          <div className="product-grid">
-            {list.map((p) => (
-              <button key={p.id} className="product" onClick={() => setOpen(p)}>
-                <div className="product-img"><img src={p.image} alt="" loading="lazy" /></div>
-                <div className="product-name">{p.name}</div>
-                <div className="product-meta"><span className="muted">{p.unit}</span><span className="num">{rupees(p.price)}</span></div>
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-      {open && <ProductSheet product={open} me={me} onClose={() => setOpen(null)} reload={reload} />}
+      <ProductGrid products={products} onPick={openProduct} intro={me.introOffer} />
     </div>
+  );
+}
+
+const CATEGORIES = [['all', 'All'], ['milk', 'Milk'], ['dairy', 'Curd, smoothies and more']];
+
+// Shared by the public home page and the signed-in app.
+export function ProductGrid({ products, onPick, intro, compact }) {
+  const [cat, setCat] = useState('all');
+  const list = products.filter((p) => cat === 'all' || p.category === cat);
+  return (
+    <>
+      {!compact && (
+        <div className="chips cat-chips">
+          {CATEGORIES.map(([k, l]) => <button key={k} className={`chip ${cat === k ? 'on' : ''}`} onClick={() => setCat(k)}>{l}</button>)}
+        </div>
+      )}
+      <div className="product-grid">
+        {list.map((p) => (
+          <button key={p.id} className="product" onClick={() => onPick(p)}>
+            <div className="product-img"><img src={p.image} alt="" loading="lazy" /></div>
+            <div className="product-name">{p.name}</div>
+            <div className="product-meta"><span className="muted">{p.unit}</span><span className="num">{rupees(p.price)}</span></div>
+            {intro && p.category === 'milk' && <div className="product-offer">First 7 at {rupees(intro.price ?? intro.value)}</div>}
+            <span className="product-cta">{p.category === 'milk' ? 'Subscribe' : 'Add'}</span>
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -312,7 +353,7 @@ function CalendarView({ me, reload }) {
   const lead = new Date(month + '-01T00:00:00Z').getUTCDay();
   const p = cal.days.find((d) => d.date === picked);
   return (
-    <div className="stack">
+    <div className="stack two-col">
       <section className="card">
         <div className="month-head">
           <button className="icon-btn" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft {...I} /></button>
@@ -401,7 +442,8 @@ function Wallet({ me, reload }) {
   }, [w]);
   if (!w) return null;
   return (
-    <div className="stack">
+    <div className="two-col wallet-grid">
+      <div className="stack">
       <section className="card balance-card">
         <small className="muted">Balance</small>
         <div className="num huge">{rupees(w.balance)}</div>
@@ -430,7 +472,9 @@ function Wallet({ me, reload }) {
         )}
       </section>
 
-      <section>
+      </div>
+
+      <section className="statement-col">
         <h3 className="section-title">Statement</h3>
         {months.map(([k, g]) => (
           <div key={k} className="card statement">
@@ -482,7 +526,7 @@ function Account({ me, reload, logout }) {
   const [complaints, reloadC] = useLoad(() => api('/complaints'));
   const [raise, setRaise] = useState(false);
   return (
-    <div className="stack">
+    <div className="stack account-grid">
       <section className="card account-head">
         <div><h2>{me.user.name}</h2><small className="muted">+91 {me.user.phone}</small></div>
         <button className="btn btn-sm" onClick={logout}>Sign out</button>
