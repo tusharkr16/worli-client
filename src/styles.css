@@ -497,17 +497,23 @@ body:has(.rider) { background: #0b0d14; }
   .l-foot { padding: 40px max(32px, calc((100vw - 1200px) / 2)); }
 }
 
-/* ---------- Jar story (scroll-driven "how it reaches you") ---------- */
-.story { --in: 0; --pour: 0; --scan: 0; --navy: 0; --frost: 0; --cap: 0; --label: 0; --dawn: 0; position: relative; height: 460vh; margin-top: 40px; }
-.story-stage { position: sticky; top: var(--story-top, 160px); height: calc(100vh - var(--story-top, 160px)); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding-bottom: 16px; }
+/* ---------- Jar story (looping "how it reaches you" animation) ---------- */
+.story { --in: 0; --pour: 0; --scan: 0; --navy: 0; --frost: 0; --cap: 0; --label: 0; --dawn: 0; --sp: 0; margin-top: 40px; }
+.story-stage { display: grid; gap: 16px; }
 .story h2 { font-size: 22px; margin-bottom: 12px; }
+.story-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 12px; }
+.story-bars span { height: 4px; border-radius: 2px; background: var(--line); position: relative; overflow: hidden; cursor: pointer; }
+.story-bars span.done { background: var(--accent); }
+.story-bars span.on::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--sp)); }
 .story-copy ol { list-style: none; margin: 0; padding: 0; }
-.story-copy li { display: none; gap: 12px; }
-.story-copy li.on { display: flex; }
+.story-copy li { display: none; position: relative; }
+.story-copy li.on { display: block; }
+.story-copy li button { all: unset; display: flex; gap: 12px; width: 100%; cursor: pointer; }
+.story-copy li button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .story-n { color: var(--accent); font-size: 13px; padding-top: 3px; }
 .story-copy h3 { margin-bottom: 4px; }
-.story-copy p { color: var(--text-2); }
-.story-art { width: 100%; height: auto; max-height: 100%; min-height: 0; aspect-ratio: 1; justify-self: center; border-radius: 24px; }
+.story-copy p { color: var(--text-2); min-height: 2.9em; }
+.story-art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 24px; }
 .s-milk { transform: translateY(calc(524px - var(--pour) * 330px)); }
 .s-stream, .s-can { opacity: calc(min(var(--pour) * 30, 1) * min((1 - var(--pour)) * 30, 1)); }
 .s-can { transform: translateY(calc((1 - min(var(--pour) * 8, 1)) * -160px)); }
@@ -520,15 +526,17 @@ body:has(.rider) { background: #0b0d14; }
 .s-cap { transform: translateY(calc((var(--cap) - 1) * 160px)); opacity: min(calc(var(--cap) * 4), 1); }
 .s-label { transform-box: view-box; transform-origin: 300px 360px; transform: scale(var(--label)) rotate(calc((1 - var(--label)) * -90deg)); }
 @media (min-width: 960px) {
-  .story { margin-top: 56px; --story-top: 120px; }
-  .story-stage { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 56px; align-items: center; padding: 24px 0; }
+  .story { margin-top: 56px; }
+  .story-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 56px; align-items: center; }
   .story h2 { font-size: 26px; margin-bottom: 24px; }
-  .story-copy li { display: flex; padding: 16px 0; border-top: 1px solid var(--line); opacity: 0.4; transition: opacity 300ms var(--ease); }
+  .story-bars { display: none; }
+  .story-copy li { display: block; padding: 16px 0; border-top: 1px solid var(--line); opacity: 0.45; transition: opacity 300ms var(--ease); }
+  .story-copy li:hover { opacity: 0.8; }
   .story-copy li.on { opacity: 1; }
   .story-copy li:not(.on) p { display: none; }
-  .story-art { height: 100%; width: auto; max-width: 100%; }
+  .story-copy li.on::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--accent); transform-origin: left; transform: scaleX(var(--sp)); }
+  .story-art { width: 100%; max-height: min(72vh, 680px); }
 }
-/* Signed-in app: shorter top bar, and a tab bar at the bottom on mobile */
-.screen .story { --story-top: 72px; }
-.screen .story-stage { padding-bottom: 80px; }
-@media (min-width: 960px) { .screen .story { --story-top: 88px; } .screen .story-stage { padding-bottom: 24px; } }
+.s-tail { transform-box: fill-box; transform-origin: top right; animation: swish 2.6s ease-in-out infinite; }
+@keyframes swish { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .s-tail { animation: none; } }

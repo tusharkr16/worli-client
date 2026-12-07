@@ -1,29 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 
-// "How it works" told as a scroll story: a Worli glass jar is filled at the farm, tested,
-// chilled overnight, sealed and left at the door. Scroll position drives CSS variables.
+// "How it works" as a short looping animation: a Worli glass jar is filled at the farm, tested,
+// chilled overnight, sealed and left at the door. One clock drives CSS variables and the stepper.
 const STEPS = [
   ['At the farm', 'Milked in the morning from our own desi cows, poured straight into glass'],
   ['Tested', 'Every batch is checked before it leaves the farm'],
   ['Chilled overnight', 'Kept cold through the night. No powder, no preservatives'],
   ['Sealed and labelled', 'Capped and labelled, so you know which farm and which day'],
-  ['At your door', 'On your doorstep before 7 AM. The rider takes back yesterday’s bottle'],
+  ['At your door', 'On your doorstep before 7\u00a0AM. The rider takes back yesterday’s bottle'],
 ];
-// Start of each step on the 0–1 scroll range.
+// Start of each step on the 0–1 timeline, and how long one pass takes.
 const AT = [0, 0.3, 0.45, 0.65, 0.82];
+const LOOP_MS = 18000;
+const HOLD_MS = 2500; // rest on the doorstep before starting again
 const seg = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
 
 export default function JarStory() {
   const ref = useRef(null);
+  const pRef = useRef(0);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
     const el = ref.current;
     let frame = 0;
-    const update = () => {
-      frame = 0;
-      const r = el.getBoundingClientRect();
-      const p = seg(-r.top, 0, r.height - window.innerHeight);
+    let last = 0;
+    let visible = false;
+    const paint = (p) => {
       const v = {
         in: seg(p, 0, 0.1), // jar slides in
         pour: seg(p, 0.1, 0.28), // milk fills the jar
@@ -35,25 +37,45 @@ export default function JarStory() {
         dawn: seg(p, 0.84, 0.94),
       };
       for (const k in v) el.style.setProperty(`--${k}`, v[k].toFixed(3));
-      setStep(AT.findLastIndex((a) => p >= a));
+      const i = AT.findLastIndex((a) => p >= a);
+      el.style.setProperty('--sp', seg(p, AT[i], AT[i + 1] ?? 1).toFixed(3));
+      setStep(i);
     };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
+    const tick = (t) => {
+      const dt = Math.min(t - (last || t), 100); // a hidden tab shouldn't jump the story
+      last = t;
+      pRef.current += dt / LOOP_MS;
+      if (pRef.current > 1 + HOLD_MS / LOOP_MS) pRef.current = 0;
+      paint(Math.min(pRef.current, 1));
+      frame = visible ? requestAnimationFrame(tick) : 0;
+    };
+    // Only run while the story is on screen.
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !frame) { last = 0; frame = requestAnimationFrame(tick); }
+    }, { threshold: 0.2 });
+    io.observe(el);
+    paint(0);
+    return () => { io.disconnect(); cancelAnimationFrame(frame); };
   }, []);
+
+  const jump = (i) => { pRef.current = AT[i]; };
 
   return (
     <section className="story" id="how" ref={ref}>
       <div className="story-stage">
         <div className="story-copy">
           <h2>How it reaches you</h2>
+          <div className="story-bars" aria-hidden="true">
+            {STEPS.map(([t], i) => <span key={t} className={i === step ? 'on' : i < step ? 'done' : ''} onClick={() => jump(i)} />)}
+          </div>
           <ol>
             {STEPS.map(([t, d], i) => (
               <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}>
-                <span className="story-n num">0{i + 1}</span>
-                <div><h3>{t}</h3><p>{d}</p></div>
+                <button type="button" onClick={() => jump(i)} aria-current={i === step ? 'step' : undefined}>
+                  <span className="story-n num">0{i + 1}</span>
+                  <span><h3>{t}</h3><p>{d}</p></span>
+                </button>
               </li>
             ))}
           </ol>
@@ -79,11 +101,23 @@ function Scene() {
         {/* Ink farm sketch */}
         <g className="s-farm" fill="none" stroke="#2a2620" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <path d="M0 470c80-18 160-22 240-12M360 458c80-12 160-8 240 8" />
-          <path d="M36 470V404l46-34 46 34v66M60 470v-34h44v34M56 404h52" />
+          {/* Desi cow (Gir-style hump, horns swept back, drooping ear, dewlap) */}
+          <g className="s-cow" transform="translate(28 380) scale(.75)" strokeWidth="2.1">
+            <path className="s-tail" d="M29 46c-8 14-9 34-7 54" />
+            <path className="s-tail" d="M22 100c-5 4-4 11 2 13 4-4 4-9-2-13z" fill="#2a2620" />
+            <path d="M44 86c0 10 5 14 3 30h7c2-12 1-20 4-28M58 88c1 10 4 16 2 28h7c1-12 0-20 2-28" fill="#fbf7ef" />
+            <path d="M136 88l2 28h7l1-28M148 88l2 28h7l1-30" fill="#fbf7ef" />
+            <path d="M30 40c30-4 60-3 90-2 4-8 12-14 20-14 7 0 11 6 12 10 8 0 14-2 20-2l4 2 20 24c3 4 2 10-4 10-6 0-12-4-18-8l-2 0c0 12-4 22-12 28l-4 2H60c-14 2-26 0-32-14-4-10-4-24 2-36z" fill="#fbf7ef" />
+            <path d="M166 60c-2 12-6 20-12 26" />
+            <path d="M170 33c-4-11 2-19 10-19M176 32c2-9 9-13 16-12" />
+            <path d="M170 40c-7 4-11 11-9 15 6-1 10-7 11-13" fill="#fbf7ef" />
+            <circle cx="183" cy="45" r="2.2" fill="#2a2620" stroke="none" />
+            <circle cx="193" cy="64" r="1.4" fill="#2a2620" stroke="none" />
+            <path d="M84 50c10-8 26-6 30 4s-8 18-22 15-16-12-8-19z" fill="#c9b79a" stroke="none" opacity=".6" />
+            <path d="M42 116h7M57 116h7M135 116h7M147 116h7" strokeWidth="4" />
+          </g>
           <path d="M478 466c-2-60 2-96 4-120M470 360c-30-4-50-26-40-52 8-22 34-26 46-16 6-24 40-30 54-10 22-6 40 18 28 40 18 14 6 44-20 40-10 14-40 14-50 0" />
-          <path d="M150 470c4-30 26-48 48-48s44 18 48 48" />
-          <path d="M160 444h76M168 430h60" />
-          <path d="M390 470v-30c0-6 4-10 10-10h12c6 0 10 4 10 10v30M396 430v-8h20v8M430 470v-24c0-6 4-8 8-8h10c4 0 8 2 8 8v24" />
+                    <path d="M390 470v-30c0-6 4-10 10-10h12c6 0 10 4 10 10v30M396 430v-8h20v8M430 470v-24c0-6 4-8 8-8h10c4 0 8 2 8 8v24" />
           <circle cx="520" cy="110" r="22" className="s-sun-sketch" />
         </g>
 
