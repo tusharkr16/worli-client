@@ -170,7 +170,7 @@ function Customers() {
               <tr key={c.id}>
                 <td>{c.name || <span className="muted">No name yet</span>}<small className="muted block">{c.phone} · {c.area || 'no address'}</small></td>
                 <td>{c.subscriptions.length ? c.subscriptions.map((s, i) => <div key={i} className="small">{s.qty} × {s.name} {s.unit} <span className="muted">{freqLabel(s).toLowerCase()}</span></div>) : <span className="muted">None</span>}
-                  {c.paused ? <small className="tag">Paused tomorrow</small> : null}</td>
+                  {c.paused ? <small className="tag">Skipping tomorrow · {c.paused}</small> : null}</td>
                 <td className={`r num ${c.balance < 20000 ? 'neg' : ''}`}>{rupees(c.balance)}</td>
                 <td>
                   <select value={c.rider_id || ''} onChange={(e) => assign(c, e.target.value || null)}>

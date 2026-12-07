@@ -87,12 +87,11 @@ function OrderItems({ items }) {
 }
 
 function Home({ me, reload, go, products, openProduct }) {
-  const [confirmSkip, setConfirmSkip] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [editing, setEditing] = useState(null);
   const [run, busy] = useAction();
   const t = me.tomorrowOrder;
   const tomorrowPause = pauseOn(me, me.tomorrow);
-  const skip = (date) => run(() => api('/pauses', { method: 'POST', body: { from: date } }), () => { setConfirmSkip(false); reload(); });
   const undo = (p) => run(() => api(`/pauses/${p.id}`, { method: 'DELETE' }), reload);
   const next = me.milestones.find((m) => !m.won && m.days > me.streak);
   const hasPlan = me.subscriptions.length > 0;
@@ -126,7 +125,7 @@ function Home({ me, reload, go, products, openProduct }) {
           <div className="row-actions">
             {tomorrowPause && !me.cutoffPassed
               ? <button className="btn" disabled={busy} onClick={() => undo(tomorrowPause)}>Undo skip</button>
-              : <button className="btn" disabled={busy || (!t.items.length && !me.cutoffPassed)} onClick={() => (me.cutoffPassed ? setConfirmSkip(true) : skip(me.tomorrow))}>Skip tomorrow</button>}
+              : <button className="btn" onClick={() => setSkipping(true)}>{me.cutoffPassed ? 'Skip a day' : 'Skip tomorrow'}</button>}
             <button className="btn btn-primary" onClick={() => document.getElementById('home-products')?.scrollIntoView({ behavior: 'smooth' })}><Plus {...I} />Add extra</button>
           </div>
         )}
@@ -209,16 +208,7 @@ function Home({ me, reload, go, products, openProduct }) {
       )}
       </aside>
 
-      {confirmSkip && (
-        <Sheet title="Tomorrow is already packed" onClose={() => setConfirmSkip(false)}>
-          <p>Orders lock at {fmtHM(me.cutoff)} so the dairy can pack exactly what's needed. Tomorrow's milk is already on the rider's route.</p>
-          <p className="muted">You can skip {fmtDate(me.editableFrom, { weekday: 'long', day: 'numeric', month: 'short' })} instead.</p>
-          <div className="row-actions">
-            <button className="btn" onClick={() => setConfirmSkip(false)}>Keep it</button>
-            <button className="btn btn-primary" disabled={busy || !!pauseOn(me, me.editableFrom)} onClick={() => skip(me.editableFrom)}>Skip {fmtDate(me.editableFrom, { weekday: 'short', day: 'numeric' })}</button>
-          </div>
-        </Sheet>
-      )}
+      {skipping && <SkipSheet me={me} onClose={() => setSkipping(false)} after={reload} />}
       {editing && <EditSub sub={editing} me={me} onClose={() => setEditing(null)} reload={reload} />}
     </div>
   );
@@ -343,8 +333,7 @@ function CalendarView({ me, reload }) {
   const [month, setMonth] = useState(istToday().slice(0, 7));
   const [cal, reloadCal] = useLoad(() => api(`/calendar?month=${month}`), [month]);
   const [picked, setPicked] = useState(null);
-  const [from, setFrom] = useState(me.editableFrom);
-  const [to, setTo] = useState(addDays(me.editableFrom, 3));
+  const [skipping, setSkipping] = useState(false);
   const [run, busy] = useAction();
   const shift = (n) => { const d = new Date(month + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); setMonth(d.toISOString().slice(0, 7)); setPicked(null); };
   const after = () => { reload(); reloadCal(); };
@@ -377,24 +366,21 @@ function CalendarView({ me, reload }) {
       </section>
 
       <section className="card">
-        <h3>Going away</h3>
-        <p className="muted small">Pause every delivery for a few days. Paused days don't count against your streak.</p>
-        <div className="two">
-          <label className="field"><span>From</span><input type="date" value={from} min={me.editableFrom} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="field"><span>To</span><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
-        </div>
-        <button className="btn btn-primary full" disabled={busy || to < from} onClick={() => run(() => api('/pauses', { method: 'POST', body: { from, to } }), after)}>Pause deliveries</button>
+        <h3>Skip or go away</h3>
+        <p className="muted small">Skip one morning or pause for a trip. You aren't charged, and skipped days don't break your streak.</p>
+        <button className="btn btn-primary full" onClick={() => setSkipping(true)}>Choose dates</button>
         {me.pauses.length > 0 && (
           <ul className="plain-list">
             {me.pauses.map((x) => (
               <li key={x.id}>
-                <span>{x.from_date === x.to_date ? fmtDate(x.from_date) : `${fmtDate(x.from_date)} to ${fmtDate(x.to_date)}`}</span>
+                <span>{x.from_date === x.to_date ? fmtDate(x.from_date) : `${fmtDate(x.from_date)} to ${fmtDate(x.to_date)}`}{x.reason && <small className="muted block">{x.reason}</small>}</span>
                 {x.to_date >= me.editableFrom && <button className="btn-link" disabled={busy} onClick={() => run(() => api(`/pauses/${x.id}`, { method: 'DELETE' }), after)}>Resume</button>}
               </li>
             ))}
           </ul>
         )}
       </section>
+      {skipping && <SkipSheet me={me} onClose={() => setSkipping(false)} after={after} />}
     </div>
   );
 }
@@ -595,6 +581,47 @@ function Notifications({ onClose }) {
           {list.map((n) => <li key={n.id} className={n.read ? '' : 'unread'}><span>{n.text}</span><small className="muted">{fmtDateTime(n.created_at)}</small></li>)}
         </ul>
       ) : <p className="muted">Nothing yet. You'll hear from us when your milk arrives.</p>}
+    </Sheet>
+  );
+}
+
+const QUICK = [[1, 'One day'], [3, '3 days'], [7, 'A week']];
+
+// One sheet for "skip tomorrow" and "going away": dates, then why.
+function SkipSheet({ me, onClose, after }) {
+  const first = me.editableFrom;
+  const [from, setFrom] = useState(first);
+  const [to, setTo] = useState(first);
+  const [reason, setReason] = useState(null);
+  const [run, busy] = useAction();
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+  const day = (d) => fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' });
+  const submit = () => run(() => api('/pauses', { method: 'POST', body: { from, to, reason } }), () => { onClose(); after(); });
+  return (
+    <Sheet title="Skip deliveries" onClose={onClose}>
+      {me.cutoffPassed && (
+        <p className="cutoff locked"><Lock size={16} strokeWidth={1.5} /><span>Tomorrow is already packed (orders lock at {fmtHM(me.cutoff)}). The earliest you can skip is {day(first)}</span></p>
+      )}
+      <div className="field">
+        <span>For how long</span>
+        <div className="chips">
+          {QUICK.map(([n, label]) => <button key={n} type="button" className={`chip ${days === n ? 'on' : ''}`} onClick={() => setTo(addDays(from, n - 1))}>{label}</button>)}
+        </div>
+      </div>
+      <div className="two">
+        <label className="field"><span>From</span><input type="date" value={from} min={first} onChange={(e) => { const v = e.target.value || first; setFrom(v); if (to < v) setTo(v); }} /></label>
+        <label className="field"><span>To</span><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value || from)} /></label>
+      </div>
+      <div className="field">
+        <span>Why are you skipping</span>
+        <div className="chips">
+          {me.skipReasons.map((x) => <button key={x} type="button" className={`chip ${reason === x ? 'on' : ''}`} onClick={() => setReason(x)}>{x}</button>)}
+        </div>
+      </div>
+      <p className="muted small">{days === 1 ? `No delivery on ${day(from)}` : `No deliveries from ${day(from)} to ${day(to)}, ${days} days`}. You won't be charged and your streak stays.</p>
+      <button className="btn btn-primary btn-lg full" disabled={busy || !reason || to < from} onClick={submit}>
+        {days === 1 ? `Skip ${day(from)}` : `Skip ${days} days`}
+      </button>
     </Sheet>
   );
 }

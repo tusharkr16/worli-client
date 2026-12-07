@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, Clock, MapPin, Milk, Search, ShieldCheck } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Clock, MapPin, Milk, Search, ShieldCheck } from 'lucide-react';
 import { api, rupees, session } from './api.js';
 import { ProductGrid } from './consumer.jsx';
 import { Sheet, useAction, useLoad } from './ui.jsx';
@@ -34,10 +34,12 @@ export default function Landing({ onSignedIn }) {
   const start = () => setSignIn({ reason: intro ? `${intro.name}. ${intro.description}` : undefined });
   const toProducts = () => document.getElementById('products').scrollIntoView({ behavior: 'smooth' });
 
+  const showCat = (k) => { setCat(k); setQ(''); toProducts(); };
   const slides = [
-    { key: 'fresh', title: 'Desi A2 milk', line: 'at your door before 7\u00a0AM', sub: 'From our farm in glass bottles, tested every day', cta: 'Start a subscription', img: '/img/pasture.webp', go: start },
-    intro && { key: 'intro', title: 'First week', line: `at ${rupees(intro.value)} a bottle`, sub: intro.description, cta: 'Claim the offer', img: '/img/milk.webp', go: start },
-    bonus && { key: 'bonus', title: `${rupees(bonus.value)} extra`, line: `on a ${rupees(bonus.min_amount)} recharge`, sub: bonus.description, cta: 'See products', img: '/img/ghee.webp', go: toProducts },
+    { key: 'fresh', tone: 'navy', title: 'Desi A2 milk', line: 'at your door before 7\u00a0AM', sub: 'From our farm in glass bottles, tested every day', cta: 'Start a subscription', img: '/img/pasture.webp', go: start },
+    intro && { key: 'intro', tone: 'sand', title: 'First week', line: `at ${rupees(intro.value)} a bottle`, sub: intro.description, cta: 'Claim the offer', img: '/img/milk.webp', go: start },
+    { key: 'ghee', tone: 'navy', title: 'A2 Bilona ghee', line: 'churned from curd', sub: 'Slow-made the bilona way, in a 400 ml glass jar', cta: 'Shop ghee', img: '/img/ghee.webp', go: () => showCat('ghee') },
+    bonus && { key: 'bonus', tone: 'sand', title: `${rupees(bonus.value)} extra`, line: `on a ${rupees(bonus.min_amount)} recharge`, sub: bonus.description, cta: 'See smoothies', img: '/img/mango.webp', go: () => showCat('smoothies') },
   ].filter(Boolean);
 
   return (
@@ -131,24 +133,46 @@ export default function Landing({ onSignedIn }) {
 
 function Banner({ slides }) {
   const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  const downX = useRef(null);
+  const n = slides.length;
+  const go = (k) => setI((k + n) % n);
   useEffect(() => {
-    if (slides.length < 2) return;
-    const t = setTimeout(() => setI((i + 1) % slides.length), 7000);
+    if (n < 2 || hold) return;
+    const t = setTimeout(() => go(i + 1), 6000);
     return () => clearTimeout(t);
-  }, [i, slides.length]);
-  const s = slides[i % slides.length];
+  }, [i, n, hold]);
+  const swipe = (e) => {
+    const dx = e.clientX - (downX.current ?? e.clientX);
+    downX.current = null;
+    if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1));
+  };
   return (
-    <section className="l-banner" aria-roledescription="carousel">
-      <div className="l-banner-text" key={s.key}>
-        <h1><span>{s.title}</span> {s.line}</h1>
-        <p>{s.sub}</p>
-        <button className="btn btn-lg l-banner-cta" onClick={s.go}>{s.cta}<ArrowRight {...I} /></button>
+    <section className={`l-banner on-${slides[i % n].tone}`} aria-roledescription="carousel"
+      onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
+      onPointerDown={(e) => { downX.current = e.clientX; }} onPointerUp={swipe}>
+      <div className="l-track" style={{ transform: `translateX(-${(i % n) * 100}%)` }}>
+        {slides.map((s, k) => (
+          <div key={s.key} className={`l-slide ${s.tone}`} aria-hidden={k !== i}>
+            <div className="l-banner-text">
+              <h1><span>{s.title}</span> {s.line}</h1>
+              <p>{s.sub}</p>
+              <button className="btn btn-lg l-banner-cta" tabIndex={k === i ? 0 : -1} onClick={s.go}>{s.cta}<ArrowRight {...I} /></button>
+            </div>
+            <div className="l-banner-art"><img src={s.img} alt="" draggable={false} /></div>
+          </div>
+        ))}
       </div>
-      <div className="l-banner-art" key={s.key + 'img'}><img src={s.img} alt="" /></div>
-      {slides.length > 1 && (
-        <div className="l-dots">
-          {slides.map((x, k) => <button key={x.key} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`Slide ${k + 1}`} />)}
-        </div>
+      {n > 1 && (
+        <>
+          <div className="l-dots">
+            {slides.map((x, k) => <button key={x.key} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`Slide ${k + 1}`} />)}
+          </div>
+          <div className="l-arrows">
+            <button onClick={() => go(i - 1)} aria-label="Previous slide"><ChevronLeft {...I} /></button>
+            <button onClick={() => go(i + 1)} aria-label="Next slide"><ChevronRight {...I} /></button>
+          </div>
+        </>
       )}
     </section>
   );

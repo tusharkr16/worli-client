@@ -412,18 +412,28 @@ body:has(.rider) { background: #0b0d14; }
 .l-links .btn-link { margin-left: auto; padding: 0; }
 .l-main { max-width: 1264px; margin: 0 auto; padding: 16px; }
 
-.l-banner { position: relative; display: grid; grid-template-rows: auto 150px; border-radius: 20px; overflow: hidden; background: var(--accent); color: #fff; }
-.l-banner-text { padding: 24px 20px 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; animation: enter 500ms var(--ease); }
+.l-banner { position: relative; border-radius: 20px; overflow: hidden; background: var(--accent); touch-action: pan-y; user-select: none; }
+.l-track { display: flex; transition: transform 600ms var(--ease); }
+.l-slide { flex: 0 0 100%; display: grid; grid-template-rows: 1fr 150px; background: var(--accent); color: #fff; }
+.l-banner-text { padding: 24px 20px 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .l-banner h1 { text-wrap: balance; font-size: 30px; line-height: 1.05; font-weight: 500; letter-spacing: -0.02em; }
 .l-banner h1 span { display: block; color: #f3c58f; }
 .l-banner p { color: #c9cde0; max-width: 28rem; }
 .l-banner-cta { margin-top: 8px; background: #fff; color: var(--accent); border-color: #fff; }
 .l-banner-cta:hover { background: #eef0f7; }
-.l-banner-art { animation: fade 500ms var(--ease); }
-.l-banner-art img { width: 100%; height: 100%; object-fit: cover; }
+.l-slide.sand { background: #efe5d3; color: var(--text); }
+.l-slide.sand h1 span { color: #8a4f17; }
+.l-slide.sand p { color: var(--text-2); }
+.l-slide.sand .l-banner-cta { background: var(--accent); color: #fff; border-color: var(--accent); }
+.l-slide.sand .l-banner-cta:hover { background: #1b2768; }
+.l-banner-art { min-height: 0; }
+.l-banner-art img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .l-dots { position: absolute; left: 20px; bottom: 166px; display: flex; gap: 6px; }
 .l-dots button { width: 8px; height: 8px; border-radius: 4px; border: 0; padding: 0; background: rgba(255, 255, 255, 0.35); cursor: pointer; transition: width 200ms var(--ease), background-color 200ms var(--ease); }
 .l-dots button.on { width: 24px; background: #fff; }
+.on-sand .l-dots button { background: rgba(16, 27, 82, 0.2); }
+.on-sand .l-dots button.on { background: var(--accent); }
+.l-arrows { display: none; }
 
 .l-section { margin-top: 40px; scroll-margin-top: 140px; }
 .l-section h2 { font-size: 22px; margin-bottom: 16px; }
@@ -458,8 +468,11 @@ body:has(.rider) { background: #0b0d14; }
   .l-links { justify-content: center; gap: 40px; padding: 0 32px 14px; }
   .l-links .btn-link { margin-left: 0; }
   .l-main { padding: 28px 32px; }
-  .l-banner { grid-template-rows: none; grid-template-columns: 1.1fr 1fr; height: 420px; border-radius: 24px; }
-  .l-banner-art { min-height: 0; }
+  .l-banner { border-radius: 24px; }
+  .l-slide { grid-template-rows: none; grid-template-columns: 1.1fr 1fr; height: 420px; }
+  .l-arrows { display: flex; gap: 8px; position: absolute; right: 24px; bottom: 24px; }
+  .l-arrows button { width: 44px; height: 44px; border-radius: 22px; border: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.92); color: var(--accent); cursor: pointer; box-shadow: 0 2px 8px rgba(16, 27, 82, 0.12); transition: background-color 150ms var(--ease); }
+  .l-arrows button:hover { background: #fff; }
   .l-banner-text { justify-content: center; padding: 56px 64px; }
   .l-banner h1 { font-size: 56px; letter-spacing: -0.03em; }
   .l-banner p { font-size: 18px; }
