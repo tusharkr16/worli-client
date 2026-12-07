@@ -3,6 +3,7 @@ import { ChevronDown, Clock, MapPin, Milk, Search, ShieldCheck } from 'lucide-re
 import { api, rupees, session } from './api.js';
 import { ProductGrid } from './consumer.jsx';
 import { Banner, Sheet, useAction, useLoad } from './ui.jsx';
+import JarStory from './story.jsx';
 
 const I = { size: 18, strokeWidth: 1.5 };
 const AREAS = ['HSR Layout', 'Koramangala', 'BTM Layout', 'Bellandur'];
@@ -94,8 +95,10 @@ export default function Landing({ onSignedIn }) {
           {products && (shown.length ? <ProductGrid products={shown} onPick={pick} intro={intro} compact /> : <p className="muted">Nothing matches that. Try milk, paneer or ghee.</p>)}
         </section>
 
-        <section className="l-section" id="how">
-          <h2>How it works</h2>
+        <JarStory />
+
+        <section className="l-section" id="plans">
+          <h2>Plans and changes</h2>
           <ol className="l-steps">
             <li><Milk {...I} /><h3>Choose your plan</h3><p className="muted">Milk and extras, every day, alternate days or the days you pick. Pay from a prepaid wallet.</p></li>
             <li><Clock {...I} /><h3>Wake up to it</h3><p className="muted">The rider leaves it at your door, on the gate or with security between 5 and 7 AM, and takes back empty bottles.</p></li>
