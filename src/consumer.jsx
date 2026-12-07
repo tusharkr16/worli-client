@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { addDays, api, compressImage, fmtDate, fmtDateTime, fmtHM, freqLabel, istToday, rupees } from './api.js';
 import { Banner, Sheet, Stepper, useAction, useLoad, useToast } from './ui.jsx';
+import JarStory from './story.jsx';
 
 const I = { size: 18, strokeWidth: 1.5 };
 const TABS = [
@@ -222,6 +223,7 @@ function Home({ me, reload, go, products, openProduct }) {
       {skipping && <SkipSheet me={me} onClose={() => setSkipping(false)} after={reload} />}
       {editing && <EditSub sub={editing} me={me} onClose={() => setEditing(null)} reload={reload} />}
     </div>
+    <JarStory />
     </>
   );
 }

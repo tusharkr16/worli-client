@@ -528,3 +528,7 @@ body:has(.rider) { background: #0b0d14; }
   .story-copy li:not(.on) p { display: none; }
   .story-art { height: 100%; width: auto; max-width: 100%; }
 }
+/* Signed-in app: shorter top bar, and a tab bar at the bottom on mobile */
+.screen .story { --story-top: 72px; }
+.screen .story-stage { padding-bottom: 80px; }
+@media (min-width: 960px) { .screen .story { --story-top: 88px; } .screen .story-stage { padding-bottom: 24px; } }
