@@ -7,9 +7,12 @@ export class ApiError extends Error {
   constructor(message, status, body) { super(message); this.status = status; this.body = body; }
 }
 
+// The backend can live on another host (worli-backend); set VITE_API_URL at build time.
+const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api';
+
 export async function api(path, { method = 'GET', body, raw } = {}) {
   const s = session.get();
-  const res = await fetch('/api' + path, {
+  const res = await fetch(BASE + path, {
     method,
     headers: { 'content-type': 'application/json', ...(s ? { authorization: 'Bearer ' + s.token } : {}) },
     body: body ? JSON.stringify(body) : undefined,
